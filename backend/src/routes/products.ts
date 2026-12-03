@@ -25,10 +25,17 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     let finalImages: string[] = [];
-    if (images && Array.isArray(images) && images.length > 0) {
-      finalImages = images.filter((img: any) => typeof img === 'string' && img.trim() !== '');
-    } else if (image && typeof image === 'string' && image.trim() !== '') {
-      finalImages = [image.trim()];
+    const mainImg = typeof image === 'string' && image.trim() !== '' ? image.trim() : '';
+    const extraImgs = Array.isArray(images)
+      ? images
+          .filter((img: any) => typeof img === 'string' && img.trim() !== '')
+          .map((img: string) => img.trim())
+      : [];
+
+    if (mainImg) {
+      finalImages = [mainImg, ...extraImgs.filter((img) => img !== mainImg)];
+    } else {
+      finalImages = extraImgs;
     }
 
     if (finalImages.length === 0) {
@@ -102,10 +109,20 @@ router.put('/:id', requireAuth, async (req: Request, res: Response) => {
     }
 
     let finalImages: string[] | undefined = undefined;
-    if (images && Array.isArray(images)) {
-      finalImages = images.filter((img: any) => typeof img === 'string' && img.trim() !== '');
-    } else if (image && typeof image === 'string' && image.trim() !== '') {
-      finalImages = [image.trim()];
+    const mainImg = typeof image === 'string' && image.trim() !== '' ? image.trim() : '';
+    const hasImagesArray = Array.isArray(images);
+    const extraImgs = hasImagesArray
+      ? images
+          .filter((img: any) => typeof img === 'string' && img.trim() !== '')
+          .map((img: string) => img.trim())
+      : [];
+
+    if (mainImg && hasImagesArray) {
+      finalImages = [mainImg, ...extraImgs.filter((img) => img !== mainImg)];
+    } else if (mainImg) {
+      finalImages = [mainImg];
+    } else if (hasImagesArray) {
+      finalImages = extraImgs;
     }
 
     const updatedProduct: Product = {

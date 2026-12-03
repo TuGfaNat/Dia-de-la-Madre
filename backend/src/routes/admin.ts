@@ -122,8 +122,11 @@ router.get('/sync', requireAuth, async (req: Request, res: Response) => {
     const forceStock = req.query.force_stock === 'true';
     const reset = req.query.reset === 'true';
 
+    const seedFilePath = path.resolve(path.join(process.cwd(), 'seed-data', 'products.json'));
     const dataDir = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
-    const dbFilePath = path.join(dataDir, 'products.json');
+    const dbFilePath = fs.existsSync(seedFilePath)
+      ? seedFilePath
+      : path.join(dataDir, 'products.json');
 
     let localProducts: Product[] = [];
     try {

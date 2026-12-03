@@ -29,7 +29,9 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     price: initialData ? String(initialData.price) : '',
     stock: initialData ? String(initialData.stock) : '',
     image: initialData?.image || '',
-    images: initialData?.images ? [...initialData.images] : [],
+    images: initialData?.images
+      ? initialData.images.filter((img) => img !== initialData.image)
+      : [],
     category: initialData?.category || (categoriesList[0]?.name || 'Cajas de Regalo'),
     season: initialData?.season || 'Navidad',
   });
@@ -131,8 +133,15 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     try {
       setLoading(true);
       setError('');
+      const mainImage = formData.image.trim();
+      const allImages = [
+        mainImage,
+        ...formData.images.map((img) => img.trim()).filter((img) => img && img !== mainImage),
+      ];
       await onSubmit({
         ...formData,
+        image: mainImage,
+        images: allImages,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock, 10) || 0,
         colors,

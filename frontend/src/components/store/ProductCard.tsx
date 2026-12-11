@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingBag, Share2, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingBag, Share2, Check, Palette } from 'lucide-react';
 import { Product, CartItem } from '../../types';
 import { getSeasonBadge } from '../../lib/season';
 
@@ -33,6 +33,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const images = product.images && product.images.length > 0 ? product.images : [product.image];
   const hasMultipleImages = images.length > 1;
+  const availableColors = product.colors && product.colors.length > 0 ? product.colors : [];
+  const hasColors = availableColors.length > 0;
 
   const nextImage = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -190,6 +192,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <p className="text-xs text-txt-secondary leading-relaxed font-medium line-clamp-2">
             {product.description}
           </p>
+
+          {hasColors && (
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              <Palette className="w-3 h-3 text-rose-500 shrink-0" />
+              {availableColors.slice(0, 3).map((color, idx) => (
+                <span
+                  key={idx}
+                  className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold border border-rose-500/20"
+                >
+                  {color}
+                </span>
+              ))}
+              {availableColors.length > 3 && (
+                <span className="text-[10px] font-bold text-txt-muted">
+                  +{availableColors.length - 3} más
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Stock y Botón Añadir */}
@@ -212,7 +233,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              onAddToCart(product);
+              if (hasColors) {
+                onSelect(product);
+              } else {
+                onAddToCart(product);
+              }
             }}
             disabled={isOutOfStock || isLimitReached}
             className={`w-full py-2.5 sm:py-3 px-4 rounded-full font-bold text-xs tracking-wide transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
@@ -227,6 +252,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               'Agotado'
             ) : isLimitReached ? (
               'Límite de stock'
+            ) : hasColors ? (
+              <>
+                <Palette className="w-3.5 h-3.5" />
+                <span>Elegir color y añadir</span>
+                {quantityInCart > 0 && (
+                  <span className="ml-1 bg-white/20 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                    {quantityInCart}
+                  </span>
+                )}
+              </>
             ) : (
               <>
                 <ShoppingBag className="w-3.5 h-3.5" />

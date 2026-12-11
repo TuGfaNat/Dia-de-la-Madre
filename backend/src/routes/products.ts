@@ -68,7 +68,15 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
       images: finalImages,
       category: category.trim(),
       season: season ? season.trim() : 'General',
-      colors: Array.isArray(colors) ? colors.filter((c: any) => typeof c === 'string' && c.trim()) : [],
+      colors: Array.isArray(colors)
+        ? Array.from(
+            new Set(
+              colors
+                .filter((c: any) => typeof c === 'string' && c.trim().length > 0)
+                .map((c: string) => c.trim())
+            )
+          )
+        : [],
     };
 
     products.push(newProduct);
@@ -135,7 +143,18 @@ router.put('/:id', requireAuth, async (req: Request, res: Response) => {
       images: finalImages ?? currentProduct.images,
       category: category !== undefined ? category.trim() : currentProduct.category,
       season: season !== undefined ? season.trim() : (currentProduct.season || 'General'),
-      colors: colors !== undefined ? (Array.isArray(colors) ? colors.filter((c: any) => typeof c === 'string' && c.trim()) : []) : currentProduct.colors,
+      colors:
+        colors !== undefined
+          ? Array.isArray(colors)
+            ? Array.from(
+                new Set(
+                  colors
+                    .filter((c: any) => typeof c === 'string' && c.trim().length > 0)
+                    .map((c: string) => c.trim())
+                )
+              )
+            : []
+          : currentProduct.colors,
     };
 
     products[index] = updatedProduct;

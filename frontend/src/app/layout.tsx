@@ -12,11 +12,13 @@ const plusJakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL("https://shironekolab3d.runa.laotrared.net"),
   title: "🐾 Shiro Neko Lab | Regalos de Autor & Colecciones por Temporada",
-  description: "Boutique artesanal de regalos, impresión 3D, cajas personalizadas y detalles únicos. Descubre nuestra Edición Especial de Navidad y colecciones por temporada.",
+  description: "Boutique artesanal de regalos, impresión 3D, cajas personalizadas y detalles únicos desde La Paz, Bolivia. Realizamos envíos seguros a toda Bolivia.",
   keywords: [
     "Shiro Neko",
     "Shiro Neko Lab",
     "impresión 3D La Paz",
+    "La Paz Bolivia",
+    "envíos a toda Bolivia",
     "regalos de navidad",
     "regalos personalizados",
     "cajas de regalo",
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "🐾 Shiro Neko Lab | Regalos & Detalles Únicos en 3D",
-    description: "Boutique artesanal de regalos, impresión 3D, cajas personalizadas y colecciones por temporada.",
+    description: "Boutique artesanal de regalos, impresión 3D y cajas personalizadas desde La Paz, Bolivia. ¡Hacemos envíos a toda Bolivia!",
     url: "https://shironekolab3d.runa.laotrared.net",
     siteName: "Shiro Neko Lab",
     type: "website",
@@ -50,7 +52,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: "🐾 Shiro Neko Lab | Regalos & Detalles Únicos",
-    description: "Boutique artesanal de regalos, impresión 3D y cajas personalizadas.",
+    description: "Boutique artesanal de regalos, impresión 3D y cajas personalizadas desde La Paz, Bolivia. Envíos a toda Bolivia.",
     images: ["/icon.svg"],
   },
 };

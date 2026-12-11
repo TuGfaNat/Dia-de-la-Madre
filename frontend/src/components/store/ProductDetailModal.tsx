@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   X,
   Plus,
@@ -41,35 +41,42 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
   // Estado de color seleccionado
-  const initialColor =
-    product?.colors && product.colors.length > 0 ? product.colors[0] : undefined;
-  const [selectedColor, setSelectedColor] = useState<string | undefined>(initialColor);
+  const [selectedColor, setSelectedColor] = useState<string | undefined>(
+    product?.colors && product.colors.length > 0 ? product.colors[0] : undefined
+  );
   const [copiedShare, setCopiedShare] = useState(false);
+
+  // Reiniciar estado cuando cambia el producto abierto
+  useEffect(() => {
+    setActiveImageIndex(0);
+    setQuantity(1);
+    setIsZoomed(false);
+    setSelectedColor(
+      product?.colors && product.colors.length > 0 ? product.colors[0] : undefined
+    );
+  }, [product?.id]);
 
   if (!product) return null;
 
-  // Carrito: buscar considerando el color si aplica
-  const cartItem = cart.find(
-    (item) =>
-      item.id === product.id && (!selectedColor || item.selectedColor === selectedColor)
-  );
-  const qtyInCart = cartItem ? cartItem.quantity : 0;
-  const maxAvailable = product.stock - qtyInCart;
+  // Mostrar únicamente los colores configurados manualmente para este producto
+  const availableColors = product.colors && product.colors.length > 0 ? product.colors : [];
+  const effectiveColor =
+    availableColors.length > 0
+      ? selectedColor && availableColors.includes(selectedColor)
+        ? selectedColor
+        : availableColors[0]
+      : undefined;
+
+  // Contar cantidad total de este producto en el carrito para respetar el stock
+  const totalQtyInCart = cart
+    .filter((item) => item.id === product.id)
+    .reduce((sum, item) => sum + item.quantity, 0);
+  const maxAvailable = Math.max(0, product.stock - totalQtyInCart);
   const isOutOfStock = product.stock <= 0;
-  const isLimit = qtyInCart >= product.stock;
+  const isLimit = totalQtyInCart >= product.stock;
 
   const images = product.images && product.images.length > 0 ? product.images : [product.image];
   const hasMultipleImages = images.length > 1;
-
-  // Determinar si tiene opciones de color o si es producto 3D
-  const availableColors =
-    product.colors && product.colors.length > 0
-      ? product.colors
-      : product.category.toLowerCase().includes('3d') ||
-        product.name.toLowerCase().includes('3d') ||
-        product.description.toLowerCase().includes('3d')
-      ? ['Blanco Hueso', 'Seda Dorado', 'Negro Mate', 'Rosa Pastel']
-      : [];
 
   const nextImage = () => {
     setActiveImageIndex((prev) => (prev + 1) % images.length);
@@ -90,7 +97,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   };
 
   const handleAdd = () => {
-    onAddToCart(product, quantity, selectedColor);
+    onAddToCart(product, quantity, effectiveColor);
     setQuantity(1);
     onClose();
   };
@@ -266,13 +273,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <div className="p-3.5 rounded-2xl bg-card-border/10 border border-card-border/60 space-y-2">
                 <label className="text-xs font-bold text-txt-primary flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-rose-500" /> Acabado / Color de Impresión:
+                    <Palette className="w-3.5 h-3.5 text-rose-500" /> Acabado / Color disponible:
                   </span>
-                  <span className="text-rose-500 font-black text-[11px]">{selectedColor || availableColors[0]}</span>
+                  <span className="text-rose-500 font-black text-[11px]">{effectiveColor}</span>
                 </label>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {availableColors.map((color) => {
-                    const isSelected = (selectedColor || availableColors[0]) === color;
+                    const isSelected = effectiveColor === color;
                     return (
                       <button
                         key={color}

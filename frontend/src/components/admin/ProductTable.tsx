@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { RefreshCw, Search, PlusCircle, Loader2, Edit2, Trash2 } from 'lucide-react';
+import { RefreshCw, Search, PlusCircle, Loader2, Edit2, Trash2, Palette } from 'lucide-react';
 import { Product, Category, SeasonConfig } from '../../types';
 import { getSeasonBadge } from '../../lib/season';
 
@@ -185,6 +185,36 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                       <div className="font-bold text-txt-primary text-sm">{product.name}</div>
                       <div className="text-xs text-txt-muted font-medium line-clamp-1 max-w-sm mt-0.5">
                         {product.description}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                        {product.colors && product.colors.length > 0 ? (
+                          <>
+                            <Palette className="w-3 h-3 text-rose-500 shrink-0" />
+                            {product.colors.slice(0, 4).map((color, idx) => (
+                              <span
+                                key={idx}
+                                className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold border border-rose-500/20"
+                              >
+                                {color}
+                              </span>
+                            ))}
+                            {product.colors.length > 4 && (
+                              <span className="text-[10px] font-bold text-txt-muted">
+                                +{product.colors.length - 4}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onOpenEditModal(product)}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-txt-muted hover:text-rose-500 transition-colors cursor-pointer"
+                            title="Añadir colores a este producto"
+                          >
+                            <Palette className="w-3 h-3" />
+                            <span>+ Añadir colores</span>
+                          </button>
+                        )}
                       </div>
                     </td>
 

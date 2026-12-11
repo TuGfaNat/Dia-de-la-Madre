@@ -158,7 +158,7 @@ export default function HomePage() {
 
   const addToCart = (product: Product, quantityToAdd: number = 1, selectedColor?: string) => {
     const existingItem = cart.find(
-      (item) => item.id === product.id && (!selectedColor || item.selectedColor === selectedColor)
+      (item) => item.id === product.id && (item.selectedColor || '') === (selectedColor || '')
     );
     const totalQtyInCart = cart
       .filter((item) => item.id === product.id)
@@ -198,7 +198,7 @@ export default function HomePage() {
 
   const updateQuantity = (productId: string, delta: number, selectedColor?: string) => {
     const item = cart.find(
-      (i) => i.id === productId && (!selectedColor || i.selectedColor === selectedColor)
+      (i) => i.id === productId && (i.selectedColor || '') === (selectedColor || '')
     );
     if (!item) return;
 
@@ -223,7 +223,7 @@ export default function HomePage() {
 
   const removeFromCart = (productId: string, selectedColor?: string) => {
     const newCart = cart.filter(
-      (i) => !(i.id === productId && (!selectedColor || i.selectedColor === selectedColor))
+      (i) => !(i.id === productId && (i.selectedColor || '') === (selectedColor || ''))
     );
     saveCartToStorage(newCart);
     showNotification('Producto eliminado del pedido', 'success');
@@ -283,7 +283,7 @@ export default function HomePage() {
         seasons={settings?.seasons}
       />
 
-      {/* 3 Pilares: Impresión 3D + Cajas + Bazar */}
+      {/* 4 Pilares: Impresión 3D + Cajas + Bazar + Envíos a toda Bolivia */}
       <StoreFeatures />
 
       {/* Catálogo Principal */}
@@ -363,7 +363,7 @@ export default function HomePage() {
         product={selectedProduct}
         cart={cart}
         onClose={() => setSelectedProduct(null)}
-        onAddToCart={(prod, qty) => addToCart(prod, qty)}
+        onAddToCart={(prod, qty, color) => addToCart(prod, qty, color)}
       />
 
       {/* Carrito Lateral (Drawer) */}

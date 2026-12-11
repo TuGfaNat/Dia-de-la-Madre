@@ -69,8 +69,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
     message += `\n• Modalidad: ${
       deliveryType === 'delivery'
-        ? `Envío a domicilio 🚚${deliveryAddress.trim() ? ` (${deliveryAddress.trim()})` : ''}`
-        : 'Recojo en taller 🏪'
+        ? `Envío / Delivery 🚚${deliveryAddress.trim() ? ` (${deliveryAddress.trim()})` : ''}`
+        : 'Recojo en taller (La Paz) 🏪'
     }`;
 
     if (giftCardNote.trim()) {
@@ -255,7 +255,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           }`}
                         >
                           <Truck className="w-3.5 h-3.5" />
-                          <span>A domicilio</span>
+                          <span>Envío / Delivery</span>
                         </button>
                         <button
                           type="button"
@@ -267,22 +267,26 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           }`}
                         >
                           <Store className="w-3.5 h-3.5" />
-                          <span>Recojo en taller</span>
+                          <span>Recojo en La Paz</span>
                         </button>
                       </div>
+                      <p className="text-[10px] text-txt-muted font-semibold flex items-center gap-1 pt-0.5">
+                        <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
+                        <span>Somos de La Paz, Bolivia • Hacemos envíos a toda Bolivia 🇧🇴</span>
+                      </p>
                     </div>
 
                     {/* Dirección / Zona si es a domicilio */}
                     {deliveryType === 'delivery' && (
                       <div className="space-y-1">
                         <label className="text-[11px] font-bold text-txt-secondary flex items-center gap-1">
-                          <MapPin className="w-3 h-3 text-txt-muted" /> Dirección o Zona de Entrega:
+                          <MapPin className="w-3 h-3 text-txt-muted" /> Ciudad / Departamento y Dirección:
                         </label>
                         <input
                           type="text"
                           value={deliveryAddress}
                           onChange={(e) => setDeliveryAddress(e.target.value)}
-                          placeholder="Ej. Sopocachi, Av. 6 de Agosto / Calacoto..."
+                          placeholder="Ej. La Paz (Sopocachi) o Santa Cruz, Cochabamba..."
                           className="w-full px-3 py-2 text-xs rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-1 focus:ring-rose-400 font-medium"
                         />
                       </div>
@@ -332,7 +336,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </p>
 
                 <p className="text-[10px] text-txt-muted font-medium text-center">
-                  Te responderemos al instante para coordinar la entrega y el detalle de tu tarjetita.
+                  Desde La Paz, Bolivia 🇧🇴 • Te responderemos al instante para coordinar tu envío a cualquier parte del país y el detalle de tu tarjetita.
                 </p>
               </div>
             </div>

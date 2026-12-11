@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Search, Sun, Moon, ShoppingBag, Settings, X } from 'lucide-react';
+import { Search, Sun, Moon, ShoppingBag, Settings, X, MapPin, Truck } from 'lucide-react';
 
 interface StoreNavbarProps {
   storeName: string;
@@ -31,6 +31,21 @@ export const StoreNavbar: React.FC<StoreNavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-card-bg/90 backdrop-blur-md border-b border-card-border transition-colors duration-300">
+      {/* Barra superior de ubicación y envíos */}
+      <div className="bg-amber-500/10 border-b border-card-border/60 py-1.5 px-4">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] sm:text-xs font-bold text-txt-primary">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+            <span>Somos de La Paz, Bolivia 🇧🇴</span>
+          </span>
+          <span className="hidden sm:inline text-txt-muted">•</span>
+          <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+            <Truck className="w-3.5 h-3.5 shrink-0" />
+            <span>Hacemos envíos a toda Bolivia</span>
+          </span>
+        </div>
+      </div>
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-3 shrink-0 group">

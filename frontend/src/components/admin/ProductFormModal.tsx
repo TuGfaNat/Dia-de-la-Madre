@@ -1,8 +1,19 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Loader2, Plus, Trash2, Image as ImageIcon, Upload, Palette, Check } from 'lucide-react';
 import { Product, Category, SeasonConfig } from '../../types';
+
+const QUICK_COLOR_SUGGESTIONS = [
+  'Blanco',
+  'Negro',
+  'Rojo',
+  'Dorado',
+  'Verde',
+  'Rosa Pastel',
+  'Azul',
+  'Plateado',
+];
 
 interface ProductFormModalProps {
   isOpen: boolean;
@@ -36,9 +47,10 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
     season: initialData?.season || 'Navidad',
   });
 
-  const [colorsText, setColorsText] = useState(
-    initialData?.colors && initialData.colors.length > 0 ? initialData.colors.join(', ') : ''
+  const [colors, setColors] = useState<string[]>(
+    initialData?.colors && initialData.colors.length > 0 ? initialData.colors : []
   );
+  const [colorInput, setColorInput] = useState('');
   const [extraImageUrl, setExtraImageUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploadingMain, setUploadingMain] = useState(false);
@@ -48,7 +60,55 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   const mainFileInputRef = useRef<HTMLInputElement>(null);
   const extraFileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData({
+      name: initialData?.name || '',
+      description: initialData?.description || '',
+      price: initialData ? String(initialData.price) : '',
+      stock: initialData ? String(initialData.stock) : '',
+      image: initialData?.image || '',
+      images: initialData?.images
+        ? initialData.images.filter((img) => img !== initialData.image)
+        : [],
+      category: initialData?.category || (categoriesList[0]?.name || 'Cajas de Regalo'),
+      season: initialData?.season || 'Navidad',
+    });
+    setColors(initialData?.colors && initialData.colors.length > 0 ? initialData.colors : []);
+    setColorInput('');
+    setExtraImageUrl('');
+    setError('');
+  }, [isOpen, initialData, categoriesList]);
+
   if (!isOpen) return null;
+
+  const addColorsFromText = (raw: string) => {
+    const incoming = raw
+      .split(',')
+      .map((c) => c.trim())
+      .filter((c) => c.length > 0);
+    if (incoming.length === 0) return;
+    setColors((prev) => {
+      const next = [...prev];
+      for (const color of incoming) {
+        const exists = next.some((existing) => existing.toLowerCase() === color.toLowerCase());
+        if (!exists) {
+          next.push(color);
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleAddColor = () => {
+    if (!colorInput.trim()) return;
+    addColorsFromText(colorInput);
+    setColorInput('');
+  };
+
+  const handleRemoveColor = (index: number) => {
+    setColors((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const uploadFile = async (file: File): Promise<string> => {
     const body = new FormData();
@@ -125,10 +185,14 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       return;
     }
 
-    const colors = colorsText
-      .split(',')
-      .map((c) => c.trim())
-      .filter((c) => c.length > 0);
+    const finalColors = [...colors];
+    if (colorInput.trim()) {
+      for (const c of colorInput.split(',').map((s) => s.trim()).filter(Boolean)) {
+        if (!finalColors.some((existing) => existing.toLowerCase() === c.toLowerCase())) {
+          finalColors.push(c);
+        }
+      }
+    }
 
     try {
       setLoading(true);
@@ -144,7 +208,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         images: allImages,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock, 10) || 0,
-        colors,
+        colors: finalColors,
       });
       onClose();
     } catch (err: any) {
@@ -273,35 +337,97 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
           </div>
 
-          {/* Opciones de Colores / Acabados (3D o artesanías) */}
-          <div className="space-y-1.5 p-3 rounded-2xl bg-card-border/5 border border-card-border/60">
-            <label className="text-xs font-bold text-txt-secondary flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-rose-500" />
-              <span>Colores / Acabados disponibles (Opcional, separados por comas):</span>
-            </label>
-            <input
-              type="text"
-              value={colorsText}
-              onChange={(e) => setColorsText(e.target.value)}
-              placeholder="Ej. Blanco Hueso, Seda Dorado, Negro Mate, Rosa Pastel"
-              className="w-full px-3 py-2 text-xs rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-1 focus:ring-rose-400 font-medium"
-            />
-            {colorsText.trim() && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {colorsText
-                  .split(',')
-                  .map((c) => c.trim())
-                  .filter(Boolean)
-                  .map((c, i) => (
-                    <span
-                      key={i}
-                      className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-bold border border-rose-500/20"
+          {/* Opciones de Colores / Acabados (Gestión manual por producto) */}
+          <div className="space-y-3 p-4 rounded-2xl bg-card-border/5 border border-card-border/60">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-txt-primary flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-rose-500" />
+                <span>Colores / Acabados del Producto</span>
+              </label>
+              <span className="text-[10px] font-bold text-txt-muted">
+                {colors.length > 0 ? `${colors.length} ${colors.length === 1 ? 'color' : 'colores'}` : 'Opcional'}
+              </span>
+            </div>
+
+            {/* Input manual para añadir color */}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={colorInput}
+                onChange={(e) => setColorInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddColor();
+                  }
+                }}
+                placeholder="Escribe un color (ej. Rojo Navidad, Dorado Seda)..."
+                className="flex-1 px-3 py-2 text-xs rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-2 focus:ring-rose-400 font-medium"
+              />
+              <button
+                type="button"
+                onClick={handleAddColor}
+                className="px-3.5 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" /> Añadir
+              </button>
+            </div>
+
+            {/* Lista de colores agregados con botón eliminar */}
+            {colors.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {colors.map((c, i) => (
+                  <span
+                    key={`${c}-${i}`}
+                    className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[11px] font-bold border border-rose-500/30"
+                  >
+                    <span>{c}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveColor(i)}
+                      className="p-0.5 rounded-full hover:bg-rose-500 hover:text-white transition-colors cursor-pointer"
+                      aria-label={`Quitar color ${c}`}
+                      title={`Quitar ${c}`}
                     >
-                      {c}
-                    </span>
-                  ))}
+                      <X className="w-3 h-3" />
+                    </button>
+                  </span>
+                ))}
               </div>
+            ) : (
+              <p className="text-[11px] text-txt-muted font-medium">
+                Agrega manualmente los colores disponibles para este ítem. Si no agregas ninguno, no se mostrará selector de color.
+              </p>
             )}
+
+            {/* Sugerencias rápidas de 1 clic */}
+            <div className="pt-1 border-t border-card-border/40 space-y-1.5">
+              <span className="text-[10px] font-bold text-txt-muted uppercase tracking-wider block">
+                Añadir rápido:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_COLOR_SUGGESTIONS.map((suggestion) => {
+                  const alreadyAdded = colors.some(
+                    (c) => c.toLowerCase() === suggestion.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      disabled={alreadyAdded}
+                      onClick={() => addColorsFromText(suggestion)}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${
+                        alreadyAdded
+                          ? 'bg-card-border/10 text-txt-muted/50 border-card-border/40 cursor-not-allowed line-through'
+                          : 'bg-card-bg text-txt-secondary border-card-border hover:border-rose-400 hover:text-rose-500 cursor-pointer'
+                      }`}
+                    >
+                      + {suggestion}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Descripción */}

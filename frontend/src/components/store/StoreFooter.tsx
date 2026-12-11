@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Settings, Users, MessageCircle } from 'lucide-react';
+import { Settings, Users, MessageCircle, MapPin, Truck } from 'lucide-react';
 
 export const StoreFooter: React.FC = () => {
   return (
@@ -62,6 +62,17 @@ export const StoreFooter: React.FC = () => {
           <p className="text-xs sm:text-sm font-medium text-txt-secondary max-w-md mx-auto leading-relaxed">
             Impresiones 3D personalizadas, cajas sorpresa de autor y detalles inolvidables hechos con dedicación y calidez.
           </p>
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 px-4 py-2 rounded-full bg-card-bg border border-card-border text-xs font-bold text-txt-primary shadow-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+              <span>La Paz, Bolivia 🇧🇴</span>
+            </span>
+            <span className="text-txt-muted">•</span>
+            <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
+              <Truck className="w-3.5 h-3.5 shrink-0" />
+              <span>Envíos a toda Bolivia</span>
+            </span>
+          </div>
         </div>
 
         {/* Redes Sociales */}

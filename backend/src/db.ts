@@ -190,7 +190,7 @@ export async function ensureDbInitialized(): Promise<void> {
           const localProducts = getLocalProducts();
           for (const prod of localProducts) {
             await sql`
-              INSERT INTO products (id, name, description, price, stock, image, images, category, season)
+              INSERT INTO products (id, name, description, price, stock, image, images, category, season, colors)
               VALUES (
                 ${prod.id},
                 ${prod.name},
@@ -200,7 +200,8 @@ export async function ensureDbInitialized(): Promise<void> {
                 ${prod.image},
                 ${prod.images || [prod.image]},
                 ${prod.category},
-                ${prod.season || 'General'}
+                ${prod.season || 'General'},
+                ${prod.colors || []}
               )
               ON CONFLICT (id) DO NOTHING
             `;

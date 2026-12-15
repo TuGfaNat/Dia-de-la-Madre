@@ -106,6 +106,7 @@ export const StoreNavbar: React.FC<StoreNavbarProps> = ({
           {/* Admin shortcut */}
           <Link
             href="/admin"
+            rel="nofollow"
             className="p-2 sm:p-2.5 rounded-full border border-card-border bg-card-bg text-txt-secondary hover:text-amber-500 hover:border-amber-400 transition-colors shadow-xs"
             title="Panel de Administración"
             aria-label="Panel de Administración"

@@ -332,7 +332,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                 <p className="text-[10px] text-amber-600 dark:text-amber-400 font-bold text-center flex items-center justify-center gap-1.5 bg-amber-500/10 py-1.5 px-3 rounded-lg border border-amber-500/20">
                   <span>⚠️</span>
-                  <span>Reserva con el 50% de anticipo (pago vía QR o transferencia).</span>
+                  <span>50% anticipo vía QR y 50% contra entrega en La Paz/El Alto (o previo envío nacional). Enviamos foto del avance antes de despachar.</span>
                 </p>
 
                 <p className="text-[10px] text-txt-muted font-medium text-center">

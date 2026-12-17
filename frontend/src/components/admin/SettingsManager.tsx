@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sparkles, Sun, Moon, MessageCircle, Check, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Sparkles, Sun, Moon, MessageCircle, Check, Loader2, Plus, Trash2, X, Copy } from 'lucide-react';
 import { StoreSettings, SeasonConfig } from '../../types';
+import { SITE_URL } from '../../lib/seo';
 
 interface SettingsManagerProps {
   settings: StoreSettings | null;
@@ -20,6 +21,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
   settingsSuccess,
 }) => {
   const [isAddingSeason, setIsAddingSeason] = useState(false);
+  const [copiedShortcut, setCopiedShortcut] = useState<string | null>(null);
   const [newSeason, setNewSeason] = useState({
     name: '',
     label: '',
@@ -106,6 +108,34 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
       ...settings,
       seasons: settings.seasons.filter((s) => s.id !== seasonId),
     });
+  };
+
+  const whatsappQuickReplies = [
+    {
+      shortcut: '/catalogo',
+      title: 'Productos de catálogo',
+      text: `¡Hola! Gracias por escribir a ${settings.storeName || 'Shiro Neko Lab'} 🐾✨ Aquí puedes ver nuestras colecciones y precios directos: ${SITE_URL}/ Si quieres personalizar alguno con nombre, color o fecha de entrega, dime cuál te gustó y para qué día lo necesitas.`,
+    },
+    {
+      shortcut: '/cotizar',
+      title: 'Piezas a medida o pedidos corporativos (B2B)',
+      text: '¡Hola! Con gusto cotizamos tu idea en 3D 🛠️ Para darte precio exacto y tiempo de entrega, envíame por favor: 1) Foto de referencia o archivo STL/OBJ (si lo tienes), 2) Medidas aproximadas en cm, 3) Cantidad de unidades y 4) Fecha en la que lo necesitas.',
+    },
+    {
+      shortcut: '/pago',
+      title: 'Cierre y confirmación de pedido',
+      text: 'Para agendar tu impresión en máquina trabajamos con el 50% de anticipo (vía QR) y el 50% contra entrega en La Paz / El Alto (o previo envío nacional). Una vez confirmado el pago te enviamos foto del avance antes de despachar.',
+    },
+  ];
+
+  const handleCopyQuickReply = async (shortcut: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedShortcut(shortcut);
+      setTimeout(() => setCopiedShortcut(null), 2000);
+    } catch (err) {
+      console.error('Error al copiar respuesta rápida:', err);
+    }
   };
 
   return (
@@ -240,6 +270,63 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({
                 placeholder="59175767332"
                 className="w-full sm:w-1/2 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-2 focus:ring-rose-400 font-bold font-mono"
               />
+            </div>
+          </div>
+
+          {/* Kit de Respuestas Rápidas para WhatsApp Business */}
+          <div className="pt-4 border-t border-card-border/60 space-y-3">
+            <div>
+              <h3 className="text-xs sm:text-sm font-extrabold text-txt-primary flex items-center gap-1.5">
+                <MessageCircle className="w-4 h-4 text-emerald-500" />
+                <span>Kit de Respuestas Rápidas para WhatsApp Business</span>
+              </h3>
+              <p className="text-[11px] text-txt-secondary font-medium mt-0.5">
+                Copia estos 3 textos en 1 clic para responder por WhatsApp Web o guardarlos en tu celular (WhatsApp Business → Herramientas → Respuestas rápidas).
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {whatsappQuickReplies.map((item) => {
+                const isCopied = copiedShortcut === item.shortcut;
+                return (
+                  <div
+                    key={item.shortcut}
+                    className="p-3.5 rounded-2xl bg-card-border/5 border border-card-border flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[11px] font-black font-mono">
+                          {item.shortcut}
+                        </span>
+                        <span className="text-xs font-bold text-txt-primary">{item.title}</span>
+                      </div>
+                      <p className="text-xs text-txt-secondary leading-relaxed font-medium">
+                        {item.text}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopyQuickReply(item.shortcut, item.text)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0 transition-all cursor-pointer border ${
+                        isCopied
+                          ? 'bg-emerald-500 text-white border-emerald-500'
+                          : 'bg-card-bg text-txt-primary border-card-border hover:border-emerald-400 hover:text-emerald-600'
+                      }`}
+                    >
+                      {isCopied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> ¡Copiado!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" /> Copiar
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

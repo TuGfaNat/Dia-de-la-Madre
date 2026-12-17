@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { RefreshCw, Search, PlusCircle, Loader2, Edit2, Trash2, Palette } from 'lucide-react';
+import { RefreshCw, Search, PlusCircle, Loader2, Edit2, Trash2, Palette, Star } from 'lucide-react';
 import { Product, Category, SeasonConfig } from '../../types';
 import { getSeasonBadge } from '../../lib/season';
+import { getOfferTierMeta } from '../../lib/offers';
 
 interface ProductTableProps {
   products: Product[];
@@ -22,8 +23,9 @@ interface ProductTableProps {
   onOpenEditModal: (product: Product) => void;
   onDeleteProduct: (id: string, name: string) => void;
   onQuickUpdate: (id: string, field: 'stock' | 'price', value: number) => void;
+  onToggleFeatured: (id: string, nextFeatured: boolean) => void;
   savingId: string | null;
-  savingField: 'stock' | 'price' | 'all' | null;
+  savingField: 'stock' | 'price' | 'featured' | 'all' | null;
 }
 
 export const ProductTable: React.FC<ProductTableProps> = ({
@@ -43,9 +45,11 @@ export const ProductTable: React.FC<ProductTableProps> = ({
   onOpenEditModal,
   onDeleteProduct,
   onQuickUpdate,
+  onToggleFeatured,
   savingId,
   savingField,
 }) => {
+  const featuredCount = products.filter((p) => p.featured).length;
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -59,8 +63,11 @@ export const ProductTable: React.FC<ProductTableProps> = ({
     <div className="bg-card-bg rounded-2xl border border-card-border shadow-xs overflow-hidden">
       {/* Header de Tabla & Filtros Responsivos */}
       <div className="p-4 sm:p-6 border-b border-card-border flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <h2 className="text-sm sm:text-base font-bold text-txt-primary">Inventario de Productos</h2>
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] font-extrabold">
+            <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> {featuredCount} Estrella
+          </span>
           <button
             onClick={onRefresh}
             className="p-1.5 rounded-lg text-txt-muted hover:text-rose-500 hover:bg-card-border/10 transition-colors cursor-pointer"
@@ -182,7 +189,16 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                     {/* Info */}
                     <td className="py-3 px-6">
-                      <div className="font-bold text-txt-primary text-sm">{product.name}</div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-txt-primary text-sm">{product.name}</span>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                            getOfferTierMeta(product.offerTier).badgeClass
+                          }`}
+                        >
+                          {getOfferTierMeta(product.offerTier).shortLabel}
+                        </span>
+                      </div>
                       <div className="text-xs text-txt-muted font-medium line-clamp-1 max-w-sm mt-0.5">
                         {product.description}
                       </div>
@@ -300,7 +316,25 @@ export const ProductTable: React.FC<ProductTableProps> = ({
 
                     {/* Actions */}
                     <td className="py-3 px-6 text-center whitespace-nowrap">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-1.5">
+                        {/* Toggle Producto Estrella */}
+                        <button
+                          onClick={() => onToggleFeatured(product.id, !product.featured)}
+                          disabled={isSaving && savingField === 'featured'}
+                          className={`p-1.5 rounded transition-colors cursor-pointer ${
+                            product.featured
+                              ? 'text-amber-500 bg-amber-500/15 hover:bg-amber-500/25'
+                              : 'text-txt-muted hover:text-amber-500 hover:bg-card-border/10'
+                          }`}
+                          title={product.featured ? 'Quitar de Productos Estrella' : 'Marcar como Producto Estrella'}
+                        >
+                          {isSaving && savingField === 'featured' ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Star className={`w-4 h-4 ${product.featured ? 'fill-amber-500' : ''}`} />
+                          )}
+                        </button>
+
                         {/* Editar Completo */}
                         <button
                           onClick={() => onOpenEditModal(product)}

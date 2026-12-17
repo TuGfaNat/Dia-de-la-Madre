@@ -1,3 +1,5 @@
+export type OfferTier = 'gancho' | 'autor' | 'b2b';
+
 export interface Product {
   id: string;
   name: string;
@@ -9,6 +11,8 @@ export interface Product {
   category: string;
   season?: string;
   colors?: string[];
+  offerTier?: OfferTier;
+  featured?: boolean;
 }
 
 export interface CartItem extends Product {

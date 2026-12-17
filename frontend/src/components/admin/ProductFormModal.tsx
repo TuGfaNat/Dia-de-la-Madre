@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Loader2, Plus, Trash2, Image as ImageIcon, Upload, Palette, Check } from 'lucide-react';
-import { Product, Category, SeasonConfig } from '../../types';
+import { X, Loader2, Plus, Trash2, Image as ImageIcon, Upload, Palette, Check, Calculator, Star, ChevronDown, ChevronUp } from 'lucide-react';
+import { Product, Category, SeasonConfig, OfferTier } from '../../types';
+import { OFFER_TIER_LIST } from '../../lib/offers';
 
 const QUICK_COLOR_SUGGESTIONS = [
   'Blanco',
@@ -45,7 +46,16 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       : [],
     category: initialData?.category || (categoriesList[0]?.name || 'Cajas de Regalo'),
     season: initialData?.season || 'Navidad',
+    offerTier: (initialData?.offerTier || 'gancho') as OfferTier,
+    featured: Boolean(initialData?.featured),
   });
+
+  // Calculadora de precios (Fórmula 3D)
+  const [showCalculator, setShowCalculator] = useState(false);
+  const [calcFilament, setCalcFilament] = useState('');
+  const [calcElectricity, setCalcElectricity] = useState('');
+  const [calcPackaging, setCalcPackaging] = useState('');
+  const [calcWastePct, setCalcWastePct] = useState('15');
 
   const [colors, setColors] = useState<string[]>(
     initialData?.colors && initialData.colors.length > 0 ? initialData.colors : []
@@ -73,14 +83,34 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         : [],
       category: initialData?.category || (categoriesList[0]?.name || 'Cajas de Regalo'),
       season: initialData?.season || 'Navidad',
+      offerTier: (initialData?.offerTier || 'gancho') as OfferTier,
+      featured: Boolean(initialData?.featured),
     });
     setColors(initialData?.colors && initialData.colors.length > 0 ? initialData.colors : []);
     setColorInput('');
     setExtraImageUrl('');
+    setShowCalculator(false);
+    setCalcFilament('');
+    setCalcElectricity('');
+    setCalcPackaging('');
+    setCalcWastePct('15');
     setError('');
   }, [isOpen, initialData, categoriesList]);
 
   if (!isOpen) return null;
+
+  // Cálculos en vivo para la mini-calculadora 3D
+  const filCost = Math.max(0, parseFloat(calcFilament) || 0);
+  const elecCost = Math.max(0, parseFloat(calcElectricity) || 0);
+  const packCost = Math.max(0, parseFloat(calcPackaging) || 0);
+  const wastePct = Math.max(0, parseFloat(calcWastePct) || 0);
+  const baseSubtotal = filCost + elecCost + packCost;
+  const realCost = baseSubtotal * (1 + wastePct / 100);
+  const suggestedB2B = Math.ceil(realCost * 2.1);
+  const suggestedMin = Math.ceil(realCost * 2.5);
+  const suggestedIdeal = Math.ceil(realCost * 3.0);
+  const suggestedPremium = Math.ceil(realCost * 3.5);
+  const currentPriceNum = parseFloat(formData.price) || 0;
 
   const addColorsFromText = (raw: string) => {
     const incoming = raw
@@ -209,6 +239,8 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock, 10) || 0,
         colors: finalColors,
+        offerTier: formData.offerTier,
+        featured: formData.featured,
       });
       onClose();
     } catch (err: any) {
@@ -307,6 +339,40 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
             </div>
           </div>
 
+          {/* Nivel de Oferta & Producto Estrella */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-txt-secondary">Nivel de Oferta (Catálogo)</label>
+              <select
+                value={formData.offerTier}
+                onChange={(e) => setFormData({ ...formData, offerTier: e.target.value as OfferTier })}
+                className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-2 focus:ring-rose-400 font-bold cursor-pointer"
+              >
+                {OFFER_TIER_LIST.map((tier) => (
+                  <option key={tier.id} value={tier.id}>
+                    {tier.adminLabel}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-bold text-txt-secondary block">Destacar en Portada</label>
+              <button
+                type="button"
+                onClick={() => setFormData({ ...formData, featured: !formData.featured })}
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                  formData.featured
+                    ? 'bg-amber-500/15 border-amber-500 text-amber-700 dark:text-amber-300 shadow-xs'
+                    : 'bg-card-bg border-card-border text-txt-secondary hover:border-amber-400/60'
+                }`}
+              >
+                <Star className={`w-4 h-4 ${formData.featured ? 'fill-amber-500 text-amber-500' : 'text-txt-muted'}`} />
+                <span>{formData.featured ? '⭐ Producto Estrella (Activo)' : 'Marcar como Producto Estrella'}</span>
+              </button>
+            </div>
+          </div>
+
           {/* Precio & Stock */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
@@ -335,6 +401,134 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
                 className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-card-border bg-card-bg text-txt-primary focus:outline-none focus:ring-2 focus:ring-rose-400 font-bold"
               />
             </div>
+          </div>
+
+          {/* Mini-Calculadora de Precio Sugerido (Fórmula 3D) */}
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCalculator((prev) => !prev)}
+              className="w-full px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-amber-500/10 transition-colors"
+            >
+              <span className="text-xs font-bold text-txt-primary flex items-center gap-2">
+                <Calculator className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>Calculadora de Precio Rentable (Fórmula 3D)</span>
+              </span>
+              <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                <span>{showCalculator ? 'Ocultar' : 'Calcular'}</span>
+                {showCalculator ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </span>
+            </button>
+
+            {showCalculator && (
+              <div className="px-4 pb-4 pt-2 border-t border-amber-500/20 space-y-3">
+                <p className="text-[11px] text-txt-secondary font-medium">
+                  Ingresa tus costos en Bs. para calcular el precio con merma/desgaste y margen real (sin regalar tiempo de máquina ni diseño):
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-txt-muted block">Filamento (Bs.)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={calcFilament}
+                      onChange={(e) => setCalcFilament(e.target.value)}
+                      placeholder="Ej. 6"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-card-border bg-card-bg text-txt-primary font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-txt-muted block">Luz / Máquina (Bs.)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={calcElectricity}
+                      onChange={(e) => setCalcElectricity(e.target.value)}
+                      placeholder="Ej. 3"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-card-border bg-card-bg text-txt-primary font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-txt-muted block">Empaque / Caja (Bs.)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      value={calcPackaging}
+                      onChange={(e) => setCalcPackaging(e.target.value)}
+                      placeholder="Ej. 5"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-card-border bg-card-bg text-txt-primary font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-txt-muted block">Merma / Desgaste (%)</label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="100"
+                      value={calcWastePct}
+                      onChange={(e) => setCalcWastePct(e.target.value)}
+                      placeholder="15"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-card-border bg-card-bg text-txt-primary font-bold"
+                    />
+                  </div>
+                </div>
+
+                {realCost > 0 && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="text-[11px] font-bold text-txt-secondary flex flex-wrap items-center justify-between gap-2">
+                      <span>Costo real (+{wastePct}% merma): <strong className="text-txt-primary">Bs. {realCost.toFixed(2)}</strong></span>
+                      <span className="text-[10px] text-txt-muted">Haz clic en un precio para aplicarlo:</span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, price: String(suggestedB2B) })}
+                        className="p-2 rounded-xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-center transition-colors cursor-pointer"
+                      >
+                        <span className="block text-[10px] font-bold text-indigo-600 dark:text-indigo-400">Lote B2B (×2.1)</span>
+                        <span className="block text-sm font-black text-txt-primary">Bs. {suggestedB2B}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, price: String(suggestedMin) })}
+                        className="p-2 rounded-xl border border-card-border bg-card-bg hover:border-amber-400 text-center transition-colors cursor-pointer"
+                      >
+                        <span className="block text-[10px] font-bold text-txt-muted">Mínimo (×2.5)</span>
+                        <span className="block text-sm font-black text-txt-primary">Bs. {suggestedMin}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, price: String(suggestedIdeal) })}
+                        className="p-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-center transition-colors cursor-pointer"
+                      >
+                        <span className="block text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">Ideal (×3.0)</span>
+                        <span className="block text-sm font-black text-txt-primary">Bs. {suggestedIdeal}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, price: String(suggestedPremium) })}
+                        className="p-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-center transition-colors cursor-pointer"
+                      >
+                        <span className="block text-[10px] font-bold text-rose-600 dark:text-rose-400">Autor (×3.5)</span>
+                        <span className="block text-sm font-black text-txt-primary">Bs. {suggestedPremium}</span>
+                      </button>
+                    </div>
+
+                    {currentPriceNum > 0 && currentPriceNum < realCost * 2 && (
+                      <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2">
+                        ⚠️ Ojo: tu precio actual (Bs. {currentPriceNum}) está por debajo de 2× tu costo real (Bs. {Math.ceil(realCost * 2)}). Revisa si cubre tu tiempo de máquina y empaque.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Opciones de Colores / Acabados (Gestión manual por producto) */}

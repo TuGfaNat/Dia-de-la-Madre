@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
-import { Product, CartItem, StoreSettings, NotificationState } from '../types';
+import { Product, CartItem, StoreSettings, NotificationState, OfferTier } from '../types';
 import { getHeroContent } from '../lib/season';
 import { StoreNavbar } from '../components/store/StoreNavbar';
 import { StoreHero } from '../components/store/StoreHero';
@@ -12,6 +12,8 @@ import { CategoryFilterBar } from '../components/store/CategoryFilterBar';
 import { ProductCard } from '../components/store/ProductCard';
 import { ProductDetailModal } from '../components/store/ProductDetailModal';
 import { CartDrawer } from '../components/store/CartDrawer';
+import { CustomQuoteSection } from '../components/store/CustomQuoteSection';
+import { CustomQuoteModal, QuotePresetType } from '../components/store/CustomQuoteModal';
 import { StoreFooter } from '../components/store/StoreFooter';
 import { NotificationToast } from '../components/common/NotificationToast';
 
@@ -27,13 +29,22 @@ export default function HomePage() {
   const [categories, setCategories] = useState<string[]>(['Todos']);
   const [selectedCategory, setSelectedCategory] = useState('Todos');
   const [selectedSeason, setSelectedSeason] = useState('Navidad');
+  const [selectedTier, setSelectedTier] = useState<'Todos' | OfferTier>('Todos');
+  const [onlyFeatured, setOnlyFeatured] = useState(false);
 
   // Carrito & Modales
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isQuoteOpen, setIsQuoteOpen] = useState(false);
+  const [quotePreset, setQuotePreset] = useState<QuotePresetType>('pieza_medida');
   const [mounted, setMounted] = useState(false);
   const [notification, setNotification] = useState<NotificationState | null>(null);
+
+  const openQuoteModal = (preset: QuotePresetType = 'pieza_medida') => {
+    setQuotePreset(preset);
+    setIsQuoteOpen(true);
+  };
 
   const WHATSAPP_NUMBER =
     settings?.whatsappNumber || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '59175767332';
@@ -233,22 +244,93 @@ export default function HomePage() {
     return cart.reduce((total, item) => total + item.quantity, 0);
   };
 
-  // Filtrado de productos
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'Todos' || product.category === selectedCategory;
+  const matchesProductSeason = (product: Product, season: string) => {
     const prodSeason = product.season || 'General';
-    const matchesSeason =
-      selectedSeason === 'Todos' ||
-      prodSeason === selectedSeason ||
-      (selectedSeason === 'Permanente' && (prodSeason === 'General' || prodSeason === 'Permanente'));
+    return (
+      season === 'Todos' ||
+      prodSeason === season ||
+      (season === 'Permanente' && (prodSeason === 'General' || prodSeason === 'Permanente'))
+    );
+  };
 
-    return matchesSearch && matchesCategory && matchesSeason;
-  });
+  // Temporadas que realmente tienen productos (para no mostrar pestañas vacías al cliente)
+  const availableSeasonIds = useMemo(() => {
+    if (products.length === 0) return [];
+    const ids = new Set<string>();
+    for (const p of products) {
+      const s = p.season || 'General';
+      if (s === 'General' || s === 'Permanente') {
+        ids.add('Permanente');
+      } else {
+        ids.add(s);
+      }
+    }
+    return Array.from(ids);
+  }, [products]);
 
-  const heroContent = getHeroContent(selectedSeason, settings);
+  // Si la temporada seleccionada no tiene productos, usar una con stock automáticamente (sin cascada de efectos)
+  const effectiveSeason = useMemo(() => {
+    if (loading || products.length === 0 || selectedSeason === 'Todos') {
+      return selectedSeason;
+    }
+    const hasMatches = products.some((p) => matchesProductSeason(p, selectedSeason));
+    return hasMatches ? selectedSeason : availableSeasonIds[0] || 'Todos';
+  }, [loading, products, selectedSeason, availableSeasonIds]);
+
+  const seasonProducts = useMemo(
+    () => products.filter((p) => matchesProductSeason(p, effectiveSeason)),
+    [products, effectiveSeason]
+  );
+
+  // Solo mostrar categorías que tienen productos en la temporada activa
+  const visibleCategories = useMemo(() => {
+    const used = new Set(seasonProducts.map((p) => p.category));
+    const ordered = categories.filter((c) => c === 'Todos' || used.has(c));
+    return ordered.length > 0 ? ordered : ['Todos'];
+  }, [categories, seasonProducts]);
+
+  // Niveles de oferta presentes en la temporada activa
+  const availableTiers = useMemo(() => {
+    const tiers = new Set<OfferTier>();
+    for (const p of seasonProducts) {
+      tiers.add(p.offerTier || 'gancho');
+    }
+    return Array.from(tiers);
+  }, [seasonProducts]);
+
+  const hasFeaturedInSeason = useMemo(
+    () => seasonProducts.some((p) => Boolean(p.featured)),
+    [seasonProducts]
+  );
+
+  const effectiveCategory =
+    selectedCategory !== 'Todos' && !visibleCategories.includes(selectedCategory)
+      ? 'Todos'
+      : selectedCategory;
+
+  const effectiveTier: 'Todos' | OfferTier =
+    selectedTier !== 'Todos' && !availableTiers.includes(selectedTier) ? 'Todos' : selectedTier;
+
+  const effectiveOnlyFeatured = onlyFeatured && hasFeaturedInSeason;
+
+  // Filtrado y ordenamiento (Productos Estrella siempre primero)
+  const filteredProducts = useMemo(() => {
+    return seasonProducts
+      .filter((product) => {
+        const matchesSearch =
+          product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          product.description.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = effectiveCategory === 'Todos' || product.category === effectiveCategory;
+        const prodTier: OfferTier = product.offerTier || 'gancho';
+        const matchesTier = effectiveTier === 'Todos' || prodTier === effectiveTier;
+        const matchesFeatured = !effectiveOnlyFeatured || Boolean(product.featured);
+
+        return matchesSearch && matchesCategory && matchesTier && matchesFeatured;
+      })
+      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+  }, [seasonProducts, searchTerm, effectiveCategory, effectiveTier, effectiveOnlyFeatured]);
+
+  const heroContent = getHeroContent(effectiveSeason, settings);
 
   return (
     <div className="min-h-screen bg-rose-bg text-rose-fg flex flex-col font-sans transition-colors duration-300">
@@ -273,14 +355,16 @@ export default function HomePage() {
         heroContent={heroContent}
         whatsappNumber={WHATSAPP_NUMBER}
         storeName={STORE_NAME}
+        onOpenQuote={openQuoteModal}
       />
 
-      {/* Selector de Campaña / Temporada */}
+      {/* Selector de Campaña / Temporada (oculta temporadas vacías) */}
       <SeasonSelector
-        selectedSeason={selectedSeason}
+        selectedSeason={effectiveSeason}
         setSelectedSeason={setSelectedSeason}
         activeSeasonName={settings?.activeSeason}
         seasons={settings?.seasons}
+        availableSeasonIds={loading ? undefined : availableSeasonIds}
       />
 
       {/* 4 Pilares: Impresión 3D + Cajas + Bazar + Envíos a toda Bolivia */}
@@ -288,11 +372,17 @@ export default function HomePage() {
 
       {/* Catálogo Principal */}
       <main id="catalogo" className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        {/* Filtros de Categorías */}
+        {/* Filtros de Niveles, Estrella y Categorías (solo los que tienen productos) */}
         <CategoryFilterBar
-          categories={categories}
-          selectedCategory={selectedCategory}
+          categories={visibleCategories}
+          selectedCategory={effectiveCategory}
           onSelectCategory={setSelectedCategory}
+          availableTiers={availableTiers}
+          selectedTier={effectiveTier}
+          onSelectTier={setSelectedTier}
+          hasFeatured={hasFeaturedInSeason}
+          onlyFeatured={effectiveOnlyFeatured}
+          onToggleFeatured={() => setOnlyFeatured((prev) => !prev)}
           mounted={mounted}
         />
 
@@ -337,6 +427,8 @@ export default function HomePage() {
                 setSearchTerm('');
                 setSelectedCategory('Todos');
                 setSelectedSeason('Todos');
+                setSelectedTier('Todos');
+                setOnlyFeatured(false);
               }}
               className="px-5 py-2.5 rounded-full bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition-colors cursor-pointer"
             >
@@ -357,6 +449,21 @@ export default function HomePage() {
           </div>
         )}
       </main>
+
+      {/* Sección Nivel 3: Pedidos a Medida & Lotes Corporativos (B2B) */}
+      <CustomQuoteSection onOpenQuote={openQuoteModal} />
+
+      {/* Modal Cotizador Rápido 3D / B2B */}
+      {isQuoteOpen && (
+        <CustomQuoteModal
+          key={quotePreset}
+          isOpen={isQuoteOpen}
+          onClose={() => setIsQuoteOpen(false)}
+          whatsappNumber={WHATSAPP_NUMBER}
+          storeName={STORE_NAME}
+          initialPreset={quotePreset}
+        />
+      )}
 
       {/* Modal de Detalle de Producto */}
       <ProductDetailModal

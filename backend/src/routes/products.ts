@@ -1,6 +1,13 @@
 import { Router, Request, Response } from 'express';
-import { getProducts, saveProducts, Product } from '../db.js';
+import { getProducts, saveProducts, Product, OfferTier } from '../db.js';
 import { requireAuth } from '../auth.js';
+
+const normalizeOfferTier = (tier: unknown): OfferTier => {
+  if (tier === 'autor' || tier === 'b2b' || tier === 'gancho') {
+    return tier;
+  }
+  return 'gancho';
+};
 
 const router = Router();
 
@@ -17,7 +24,7 @@ router.get('/', async (_req: Request, res: Response) => {
 // POST /api/products (Protegido)
 router.post('/', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { name, description, price, stock, image, images, category, season, colors } = req.body;
+    const { name, description, price, stock, image, images, category, season, colors, offerTier, featured } = req.body;
 
     if (!name || !description || price === undefined || stock === undefined || !category) {
       res.status(400).json({ error: 'Faltan campos obligatorios' });
@@ -77,6 +84,8 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
             )
           )
         : [],
+      offerTier: normalizeOfferTier(offerTier),
+      featured: Boolean(featured),
     };
 
     products.push(newProduct);
@@ -92,7 +101,7 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
 router.put('/:id', requireAuth, async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { name, description, price, stock, image, images, category, season, colors } = req.body;
+    const { name, description, price, stock, image, images, category, season, colors, offerTier, featured } = req.body;
 
     const products = await getProducts();
     const index = products.findIndex((p) => p.id === id);
@@ -155,6 +164,8 @@ router.put('/:id', requireAuth, async (req: Request, res: Response) => {
               )
             : []
           : currentProduct.colors,
+      offerTier: offerTier !== undefined ? normalizeOfferTier(offerTier) : (currentProduct.offerTier || 'gancho'),
+      featured: featured !== undefined ? Boolean(featured) : Boolean(currentProduct.featured),
     };
 
     products[index] = updatedProduct;

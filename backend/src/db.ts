@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import postgres from 'postgres';
 
+export type OfferTier = 'gancho' | 'autor' | 'b2b';
+
 export interface Product {
   id: string;
   name: string;
@@ -13,6 +15,8 @@ export interface Product {
   category: string;
   season?: string;
   colors?: string[];
+  offerTier?: OfferTier;
+  featured?: boolean;
 }
 
 export interface Category {
@@ -169,6 +173,14 @@ export async function ensureDbInitialized(): Promise<void> {
           ALTER TABLE products ADD COLUMN IF NOT EXISTS colors TEXT[] DEFAULT '{}'
         `;
 
+        await sql`
+          ALTER TABLE products ADD COLUMN IF NOT EXISTS offer_tier TEXT DEFAULT 'gancho'
+        `;
+
+        await sql`
+          ALTER TABLE products ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT FALSE
+        `;
+
         // Sembrar categorías si está vacía
         const catCount = await sql`SELECT COUNT(*)::int as count FROM categories`;
         if (catCount[0].count === 0) {
@@ -190,7 +202,7 @@ export async function ensureDbInitialized(): Promise<void> {
           const localProducts = getLocalProducts();
           for (const prod of localProducts) {
             await sql`
-              INSERT INTO products (id, name, description, price, stock, image, images, category, season, colors)
+              INSERT INTO products (id, name, description, price, stock, image, images, category, season, colors, offer_tier, featured)
               VALUES (
                 ${prod.id},
                 ${prod.name},
@@ -201,7 +213,9 @@ export async function ensureDbInitialized(): Promise<void> {
                 ${prod.images || [prod.image]},
                 ${prod.category},
                 ${prod.season || 'General'},
-                ${prod.colors || []}
+                ${prod.colors || []},
+                ${prod.offerTier || 'gancho'},
+                ${Boolean(prod.featured)}
               )
               ON CONFLICT (id) DO NOTHING
             `;
@@ -224,9 +238,21 @@ export async function getProducts(): Promise<Product[]> {
     try {
       await ensureDbInitialized();
       const rows = await sql`
-        SELECT id, name, description, price::float as price, stock, image, images, category, COALESCE(season, 'General') as season, COALESCE(colors, ARRAY[]::TEXT[]) as colors
+        SELECT
+          id,
+          name,
+          description,
+          price::float as price,
+          stock,
+          image,
+          images,
+          category,
+          COALESCE(season, 'General') as season,
+          COALESCE(colors, ARRAY[]::TEXT[]) as colors,
+          COALESCE(offer_tier, 'gancho') as offer_tier,
+          COALESCE(featured, FALSE) as featured
         FROM products
-        ORDER BY id ASC
+        ORDER BY featured DESC, id ASC
       `;
       return rows.map((r: any) => ({
         id: r.id,
@@ -238,7 +264,9 @@ export async function getProducts(): Promise<Product[]> {
         images: r.images,
         category: r.category,
         season: r.season || 'General',
-        colors: r.colors || []
+        colors: r.colors || [],
+        offerTier: (r.offer_tier === 'autor' || r.offer_tier === 'b2b' ? r.offer_tier : 'gancho') as OfferTier,
+        featured: Boolean(r.featured),
       }));
     } catch (error) {
       console.error('[DB] Error leyendo de Postgres, usando fallback local/memoria:', error);
@@ -250,7 +278,9 @@ export async function getProducts(): Promise<Product[]> {
     ...p,
     images: p.images && p.images.length > 0 ? p.images : [p.image],
     season: p.season || 'General',
-    colors: p.colors || []
+    colors: p.colors || [],
+    offerTier: (p.offerTier === 'autor' || p.offerTier === 'b2b' ? p.offerTier : 'gancho') as OfferTier,
+    featured: Boolean(p.featured),
   }));
 }
 
@@ -277,7 +307,7 @@ export async function saveProducts(products: Product[]): Promise<boolean> {
         if (products.length > 0) {
           for (const p of products) {
             await sqlTrans`
-              INSERT INTO products (id, name, description, price, stock, image, images, category, season, colors)
+              INSERT INTO products (id, name, description, price, stock, image, images, category, season, colors, offer_tier, featured)
               VALUES (
                 ${p.id},
                 ${p.name},
@@ -288,7 +318,9 @@ export async function saveProducts(products: Product[]): Promise<boolean> {
                 ${p.images || [p.image]},
                 ${p.category},
                 ${p.season || 'General'},
-                ${p.colors || []}
+                ${p.colors || []},
+                ${p.offerTier || 'gancho'},
+                ${Boolean(p.featured)}
               )
             `;
           }

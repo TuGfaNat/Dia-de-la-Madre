@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Gift, MessageCircle } from 'lucide-react';
+import { Gift, MessageCircle, Wrench } from 'lucide-react';
+import { QuotePresetType } from './CustomQuoteModal';
 
 interface StoreHeroProps {
   heroContent: {
@@ -12,12 +13,14 @@ interface StoreHeroProps {
   };
   whatsappNumber: string;
   storeName: string;
+  onOpenQuote?: (preset?: QuotePresetType) => void;
 }
 
 export const StoreHero: React.FC<StoreHeroProps> = ({
   heroContent,
   whatsappNumber,
   storeName,
+  onOpenQuote,
 }) => {
   return (
     <section className="relative overflow-hidden py-10 sm:py-16 md:py-20 px-4 text-center">
@@ -44,7 +47,7 @@ export const StoreHero: React.FC<StoreHeroProps> = ({
         </p>
 
         {/* Botones de Acción */}
-        <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+        <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4">
           <a
             href="#catalogo"
             className="w-full sm:w-auto px-6 sm:px-8 py-3.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs sm:text-sm tracking-wide transition-all shadow-md hover:shadow-rose-300/30 flex items-center justify-center gap-2 cursor-pointer"
@@ -52,13 +55,23 @@ export const StoreHero: React.FC<StoreHeroProps> = ({
             <Gift className="w-4 h-4" /> Explorar Colección
           </a>
 
+          {onOpenQuote && (
+            <button
+              type="button"
+              onClick={() => onOpenQuote('pieza_medida')}
+              className="w-full sm:w-auto px-6 sm:px-7 py-3.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Wrench className="w-4 h-4" /> Cotizar 3D / Empresas
+            </button>
+          )}
+
           <a
             href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`¡Hola ${storeName}! 👋 Me gustaría consultar sobre pedidos personalizados en 3D y regalos de temporada.`)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full sm:w-auto px-6 sm:px-8 py-3.5 rounded-full bg-card-bg hover:bg-card-border/10 border border-card-border text-txt-primary font-bold text-xs sm:text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 sm:px-7 py-3.5 rounded-full bg-card-bg hover:bg-card-border/10 border border-card-border text-txt-primary font-bold text-xs sm:text-sm tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer"
           >
-            <MessageCircle className="w-4 h-4 text-emerald-500" /> Consulta por WhatsApp
+            <MessageCircle className="w-4 h-4 text-emerald-500" /> WhatsApp Directo
           </a>
         </div>
       </div>

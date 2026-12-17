@@ -43,7 +43,7 @@ export default function AdminPage() {
 
   // Edición rápida inline
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [savingField, setSavingField] = useState<'stock' | 'price' | 'all' | null>(null);
+  const [savingField, setSavingField] = useState<'stock' | 'price' | 'featured' | 'all' | null>(null);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('shiro_theme');
@@ -207,6 +207,29 @@ export default function AdminPage() {
     }
   };
 
+  const handleToggleFeatured = async (id: string, nextFeatured: boolean) => {
+    setSavingId(id);
+    setSavingField('featured');
+    try {
+      const prod = products.find((p) => p.id === id);
+      if (!prod) return;
+      const updated = { ...prod, featured: nextFeatured };
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated),
+      });
+      if (res.ok) {
+        setProducts(products.map((p) => (p.id === id ? updated : p)));
+      }
+    } catch (e) {
+      console.error('Error toggling featured:', e);
+    } finally {
+      setSavingId(null);
+      setSavingField(null);
+    }
+  };
+
   const handleCreateProduct = async (formData: any) => {
     const res = await fetch('/api/products', {
       method: 'POST',
@@ -330,6 +353,7 @@ export default function AdminPage() {
               }}
               onDeleteProduct={handleDeleteProduct}
               onQuickUpdate={handleQuickUpdate}
+              onToggleFeatured={handleToggleFeatured}
               savingId={savingId}
               savingField={savingField}
             />

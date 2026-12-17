@@ -10,6 +10,7 @@ interface SeasonSelectorProps {
   setSelectedSeason: (season: string) => void;
   activeSeasonName?: string;
   seasons?: SeasonConfig[];
+  availableSeasonIds?: string[];
 }
 
 export const SeasonSelector: React.FC<SeasonSelectorProps> = ({
@@ -17,10 +18,27 @@ export const SeasonSelector: React.FC<SeasonSelectorProps> = ({
   setSelectedSeason,
   activeSeasonName = 'Navidad',
   seasons,
+  availableSeasonIds,
 }) => {
-  const displayList = seasons && seasons.length > 0
-    ? [...seasons.map((s) => ({ id: s.id, label: s.label })), { id: 'Todos', label: '🐾 Catálogo Completo' }]
-    : DEFAULT_SEASONS_LIST;
+  const baseList =
+    seasons && seasons.length > 0
+      ? seasons.map((s) => ({ id: s.id, label: s.label }))
+      : DEFAULT_SEASONS_LIST.filter((s) => s.id !== 'Todos');
+
+  const populatedSeasons =
+    availableSeasonIds !== undefined
+      ? baseList.filter((s) => availableSeasonIds.includes(s.id))
+      : baseList;
+
+  // Si solo existe una temporada con productos (o ninguna cargada aún), evitamos mostrar pestañas vacías
+  if (availableSeasonIds !== undefined && populatedSeasons.length <= 1) {
+    return null;
+  }
+
+  const displayList =
+    populatedSeasons.length > 1
+      ? [...populatedSeasons, { id: 'Todos', label: '🐾 Catálogo Completo' }]
+      : populatedSeasons;
 
   const getActiveBadgeColor = (id: string) => {
     switch (id) {

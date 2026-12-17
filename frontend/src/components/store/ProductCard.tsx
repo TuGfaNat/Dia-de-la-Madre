@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, ShoppingBag, Share2, Check, Palette } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ShoppingBag, Share2, Check, Palette, Star } from 'lucide-react';
 import { Product, CartItem } from '../../types';
 import { getSeasonBadge } from '../../lib/season';
+import { getOfferTierMeta } from '../../lib/offers';
 
 interface ProductCardProps {
   product: Product;
@@ -76,10 +77,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       onClick={() => onSelect(product)}
       className="group bg-card-bg rounded-3xl border border-card-border overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col relative cursor-pointer"
     >
-      {/* Categoría Badge */}
-      <span className="absolute top-3.5 left-3.5 z-10 px-3 py-1 rounded-full bg-card-bg/95 text-rose-600 dark:text-rose-400 text-[10px] font-bold shadow-sm uppercase tracking-wider border border-card-border backdrop-blur-xs">
-        {product.category}
-      </span>
+      {/* Categoría & Estrella Badges */}
+      <div className="absolute top-3.5 left-3.5 z-10 flex flex-col items-start gap-1.5">
+        <span className="px-3 py-1 rounded-full bg-card-bg/95 text-rose-600 dark:text-rose-400 text-[10px] font-bold shadow-sm uppercase tracking-wider border border-card-border backdrop-blur-xs">
+          {product.category}
+        </span>
+        {product.featured && (
+          <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black shadow-sm inline-flex items-center gap-1 tracking-wide">
+            <Star className="w-2.5 h-2.5 fill-white" /> Estrella
+          </span>
+        )}
+      </div>
 
       {/* Temporada Badge & Botón Compartir */}
       <div className="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5">
@@ -192,6 +200,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <p className="text-xs text-txt-secondary leading-relaxed font-medium line-clamp-2">
             {product.description}
           </p>
+
+          {product.offerTier && product.offerTier !== 'gancho' && (
+            <div>
+              <span
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                  getOfferTierMeta(product.offerTier).badgeClass
+                }`}
+              >
+                {getOfferTierMeta(product.offerTier).label}
+              </span>
+            </div>
+          )}
 
           {hasColors && (
             <div className="flex flex-wrap items-center gap-1 pt-0.5">
